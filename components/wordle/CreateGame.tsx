@@ -48,7 +48,7 @@ function CreateGame() {
     //   })
     // )
 
-    // router.push(`/${data.roomCode}`)
+    router.push(`/wordle/${data.roomCode}`)
   }
 
   return (

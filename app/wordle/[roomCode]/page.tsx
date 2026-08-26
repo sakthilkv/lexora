@@ -3,10 +3,37 @@
 import Board from "@/components/wordle/Board"
 import Lobby from "@/components/wordle/Lobby"
 import ScoreCard from "@/components/wordle/ScoreCard"
-import React, { useState } from "react"
+import React, { useEffect, useState } from "react"
 
 function page() {
-  const [status, setStatus] = useState(true)
+  const [status, setStatus] = useState(false)
+  const [roomCode, setRoomCode] = useState("")
+  const [countdown, setCountDown] = useState<number | null>(null)
+
+  useEffect(() => {
+    let count = 5
+    setCountDown(count)
+
+    const interval = setInterval(() => {
+      count -= 1
+
+      if (count <= 0) {
+        clearInterval(interval)
+        setCountDown(null)
+        return
+      }
+
+      setCountDown(count)
+    }, 1000)
+
+    return () => clearInterval(interval)
+  }, [])
+
+  useEffect(() => {
+    const id = window.location.pathname.split("/").pop() || ""
+    setRoomCode(id)
+  }, [])
+
   return (
     <main className="flex h-full w-full items-start justify-center gap-16 px-8 pt-8">
       <div className="flex h-full w-full items-center justify-center">
@@ -28,7 +55,7 @@ function page() {
           </>
         ) : (
           <div className="w-full max-w-md border bg-card p-6 shadow-sm">
-            <Lobby roomCode="SVGHJS" />
+            <Lobby roomCode={roomCode} countdown={countdown} />
           </div>
         )}
       </div>

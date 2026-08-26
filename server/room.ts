@@ -4,6 +4,12 @@ import { Server } from "socket.io"
 import cors from "cors"
 import crypto from "crypto"
 
+enum STATUS {
+  WAITING,
+  COUNTDOWN,
+  GAME,
+  GAMEOVER,
+}
 // Http setup
 const app = express()
 app.use(cors())
