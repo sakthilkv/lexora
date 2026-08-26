@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Check, Copy } from "lucide-react"
 import { useRouter } from "next/navigation"
-import { devURL } from "@/lib/utils"
+import { URL } from "@/lib/utils"
 
 const timers = [
   { label: "1 min", value: "60" },
@@ -28,7 +28,7 @@ function CreateGame() {
   const router = useRouter()
 
   const createGame = async () => {
-    const res = await fetch(`${devURL}/create-room`, {
+    const res = await fetch(`${URL}/create-room`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -39,14 +39,14 @@ function CreateGame() {
 
     const data = await res.json()
 
-    // localStorage.setItem(
-    //   "game_host",
-    //   JSON.stringify({
-    //     roomCode: data.roomCode,
-    //     hostKey: data.hostKey,
-    //     name,
-    //   })
-    // )
+    localStorage.setItem(
+      "game_host",
+      JSON.stringify({
+        roomCode: data.roomCode,
+        hostKey: data.hostKey,
+        name,
+      })
+    )
 
     router.push(`/wordle/${data.roomCode}`)
   }

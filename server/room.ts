@@ -10,6 +10,7 @@ enum STATUS {
   GAME,
   GAMEOVER,
 }
+
 // Http setup
 const app = express()
 app.use(cors())
@@ -43,7 +44,7 @@ app.post("/create-room", (req: any, res: any) => {
     roomCode,
     host: hostName,
     settings: gameSettings,
-    status: "waiting",
+    status: STATUS.WAITING,
     timer: {
       isActive: false,
       currentTime: 0,
@@ -62,4 +63,49 @@ app.post("/create-room", (req: any, res: any) => {
   res.json({ roomCode, hostKey })
 })
 
+io.on("connection", (socket) => {
+  socket.on("ACTION", ({ type, payload }) => {
+    if (!type || !payload) return
+
+    if (type === "JOIN_ROOM") {
+      const { rooomCode, ...playerData } = payload
+      const room = rooms.get(rooomCode)
+      if (!room) return
+
+      socket.join(rooomCode)
+      socket.data.rooomCode = rooomCode
+      socket.data.player = playerData
+
+      if (!room.players[playerData.uid]) {
+        room.players[playerData.uid] = {
+          ...playerData,
+          currentBoard: [],
+          isHost: false,
+          status: "joined",
+        }
+      }
+
+      socket.emit("STATE", room)
+      socket.to(rooomCode).emit("STATE", room)
+    }
+
+    if (type === "CLAIM_ADMIN") {
+      const { roomCode, hostKey, playerId } = payload
+
+      const room = rooms.get(roomCode)
+      if (!room) return
+
+      if (roomLock.get(roomCode) !== hostKey) return
+
+      const player = room.players[playerId]
+      if (!player) return
+
+      room.adminPlayerId = playerId
+      room.status = "admin_claimed"
+      player.isHost = true
+
+      io.to(roomCode).emit("STATE", room)
+    }
+  })
+})
 export { app, server, io }

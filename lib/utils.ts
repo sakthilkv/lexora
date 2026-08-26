@@ -5,4 +5,11 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-export const devURL = "http://localhost:3001"
+export const URL = "http://localhost:3001"
+
+enum STATUS {
+  WAITING,
+  COUNTDOWN,
+  GAME,
+  GAMEOVER,
+}
