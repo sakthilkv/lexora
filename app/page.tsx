@@ -15,6 +15,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import ThemeToggle from "@/components/ThemeToggle"
 
 const games = [
   {
@@ -106,6 +107,7 @@ export default function HomePage() {
               Play now
               <ArrowRight />
             </Button>
+            <ThemeToggle />
           </div>
         </div>
       </header>

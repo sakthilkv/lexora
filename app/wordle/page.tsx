@@ -8,7 +8,7 @@ import ScoreCard from "@/components/wordle/ScoreCard"
 function Page() {
   return (
     <main className="flex h-full w-full items-start justify-center gap-16 px-8 pt-8">
-      <Board />
+      <CreateGame />
     </main>
   )
 }

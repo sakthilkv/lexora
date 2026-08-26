@@ -6,6 +6,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Check, Copy } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { devURL } from "@/lib/utils"
 
 const timers = [
   { label: "1 min", value: "60" },
@@ -20,12 +22,33 @@ function generateCode() {
 
 function CreateGame() {
   const [name, setName] = useState("")
+  const [settings, setSettings] = useState({})
   const [timer, setTimer] = useState("120")
-  const [roomCode, setRoomCode] = useState("")
-  const [copied, setCopied] = useState(false)
 
-  function createGame() {
-    setRoomCode(generateCode())
+  const router = useRouter()
+
+  const createGame = async () => {
+    const res = await fetch(`${devURL}/create-room`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        hostName: name,
+        gameSettings: settings,
+      }),
+    })
+
+    const data = await res.json()
+
+    // localStorage.setItem(
+    //   "game_host",
+    //   JSON.stringify({
+    //     roomCode: data.roomCode,
+    //     hostKey: data.hostKey,
+    //     name,
+    //   })
+    // )
+
+    // router.push(`/${data.roomCode}`)
   }
 
   return (
