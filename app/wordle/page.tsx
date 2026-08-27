@@ -1,9 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import Board from "@/components/wordle/Board"
 import CreateGame from "@/components/wordle/CreateGame"
-import ScoreCard from "@/components/wordle/ScoreCard"
 
 function Page() {
   return (

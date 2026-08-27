@@ -7,19 +7,21 @@ import { URL } from "@/lib/utils"
 import Board from "@/components/wordle/Board"
 import Lobby from "@/components/wordle/Lobby"
 import ScoreCard from "@/components/wordle/ScoreCard"
+import { generateUUID } from "@/components/utils"
+import JoinGame from "@/components/wordle/JoinGame"
 
 function page() {
   const [status, setStatus] = useState(false)
   const [roomCode, setRoomCode] = useState("")
   const [roomState, setRoomState] = useState<null>(null)
-  
+
   const [player, setPlayer] = useState<{
     name: string
     uid: string
   } | null>(null)
-  
+
   const socketRef = useRef<Socket | null>(null)
-  
+
   const [countdown, setCountDown] = useState<number | null>(null)
 
   //Get from ID - Useless
@@ -31,14 +33,27 @@ function page() {
   //Socket setup
   useEffect(() => {
     const socket = io(URL)
+
     socketRef.current = socket
 
     socket.on("STATE", (state) => {
-      if (state) setRoomState(state)
+      setRoomState(state)
       console.log(state)
     })
+
+    return () => {
+      socket.disconnect()
+      socketRef.current = null
+    }
   }, [])
 
+  useEffect(() => {
+    const stored = localStorage.getItem("PlayerData")
+
+    if (stored) {
+      setPlayer(JSON.parse(stored))
+    }
+  }, [])
   useEffect(() => {
     if (!socketRef.current || !player || !roomCode) return
 
@@ -66,6 +81,23 @@ function page() {
       },
     })
   }, [player, roomCode])
+
+  if (!player) {
+    return (
+      <JoinGame
+        roomCode={roomCode}
+        setPlayer={(name: string) => {
+          const data = {
+            name,
+            uid: generateUUID(),
+          }
+
+          localStorage.setItem("PlayerData", JSON.stringify(data))
+          setPlayer(data)
+        }}
+      />
+    )
+  }
 
   return (
     <main className="flex h-full w-full items-start justify-center gap-16 px-8 pt-8">

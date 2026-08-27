@@ -55,6 +55,7 @@ app.post("/create-room", (req: any, res: any) => {
     p2: {
       score: 0,
     },
+    players: {},
   }
 
   rooms.set(roomCode, state)
@@ -68,12 +69,12 @@ io.on("connection", (socket) => {
     if (!type || !payload) return
 
     if (type === "JOIN_ROOM") {
-      const { rooomCode, ...playerData } = payload
-      const room = rooms.get(rooomCode)
+      const { roomCode, ...playerData } = payload
+      const room = rooms.get(roomCode)
       if (!room) return
 
-      socket.join(rooomCode)
-      socket.data.rooomCode = rooomCode
+      socket.join(roomCode)
+      socket.data.roomCode = roomCode
       socket.data.player = playerData
 
       if (!room.players[playerData.uid]) {
@@ -84,9 +85,10 @@ io.on("connection", (socket) => {
           status: "joined",
         }
       }
+      console.log(room)
 
       socket.emit("STATE", room)
-      socket.to(rooomCode).emit("STATE", room)
+      socket.to(roomCode).emit("STATE", room)
     }
 
     if (type === "CLAIM_ADMIN") {
@@ -103,7 +105,7 @@ io.on("connection", (socket) => {
       room.adminPlayerId = playerId
       room.status = "admin_claimed"
       player.isHost = true
-
+      console.log(room)
       io.to(roomCode).emit("STATE", room)
     }
   })
