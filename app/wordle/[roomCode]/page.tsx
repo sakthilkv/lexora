@@ -7,30 +7,33 @@ import { URL } from "@/lib/utils"
 import Board from "@/components/wordle/Board"
 import Lobby from "@/components/wordle/Lobby"
 import ScoreCard from "@/components/wordle/ScoreCard"
-import { generateUUID } from "@/components/utils"
+import { generateUUID, STATUS } from "@/components/utils"
 import JoinGame from "@/components/wordle/JoinGame"
+import { Button } from "@/components/ui/button"
+import AutoBoard from "@/components/wordle/AutoBoard"
 
 function page() {
-  const [status, setStatus] = useState(false)
+  const [status, setStatus] = useState(true)
   const [roomCode, setRoomCode] = useState("")
-  const [roomState, setRoomState] = useState<null>(null)
+  const [roomState, setRoomState] = useState<RoomStateProps>()
 
   const [player, setPlayer] = useState<{
     name: string
     uid: string
   } | null>(null)
+  const isAdmin = !!player && roomState?.adminPlayerId === player.uid
 
   const socketRef = useRef<Socket | null>(null)
 
   const [countdown, setCountDown] = useState<number | null>(null)
 
-  //Get from ID - Useless
+  //Get ID from URL
   useEffect(() => {
     const id = window.location.pathname.split("/").pop() || ""
     setRoomCode(id)
   }, [])
 
-  //Socket setup
+  //Socket setup and RoomState
   useEffect(() => {
     const socket = io(URL)
 
@@ -47,6 +50,7 @@ function page() {
     }
   }, [])
 
+  //get player data
   useEffect(() => {
     const stored = localStorage.getItem("PlayerData")
 
@@ -54,6 +58,8 @@ function page() {
       setPlayer(JSON.parse(stored))
     }
   }, [])
+
+  // Join the room
   useEffect(() => {
     if (!socketRef.current || !player || !roomCode) return
 
@@ -66,12 +72,14 @@ function page() {
       },
     })
 
+    // save host details
     const raw = localStorage.getItem("game_host")
     if (!raw) return
 
     const hostData = JSON.parse(raw)
     if (hostData.roomCode !== roomCode) return
 
+    //try to claim admin
     socketRef.current.emit("ACTION", {
       type: "CLAIM_ADMIN",
       payload: {
@@ -82,6 +90,7 @@ function page() {
     })
   }, [player, roomCode])
 
+  //create new player
   if (!player) {
     return (
       <JoinGame
@@ -99,6 +108,10 @@ function page() {
     )
   }
 
+  const opponent = roomState
+    ? Object.values(roomState.players).find((p) => p.uid !== player.uid)
+    : undefined
+
   return (
     <main className="flex h-full w-full items-start justify-center gap-16 px-8 pt-8">
       <div className="flex h-full w-full items-center justify-center">
@@ -106,7 +119,7 @@ function page() {
           <>
             <Board />
 
-            <div className="flex h-full min-w-40 flex-col items-center">
+            <div className="flex h-full min-w-40 flex-col items-center gap-4">
               <ScoreCard
                 p1="Sakthi"
                 p2="Pravin"
@@ -116,11 +129,25 @@ function page() {
               />
             </div>
 
-            <Board disabled />
+            <AutoBoard
+              guesses={opponent?.board.guesses ?? []}
+              eval={opponent?.board.eval ?? []}
+            />
           </>
         ) : (
-          <div className="w-full max-w-md border bg-card p-6 shadow-sm">
-            <Lobby roomCode={roomCode} countdown={countdown} />
+          <div className="w-full max-w-md">
+            <div className="w-full max-w-md border bg-card p-6 shadow-sm">
+              <Lobby
+                roomCode={roomCode}
+                opponentStatus={roomState?.status === STATUS.READY}
+                countdown={countdown}
+              />
+            </div>
+            {isAdmin && roomState?.status === STATUS.READY && (
+              <Button className="mt-6 w-full" size="lg">
+                Start Game
+              </Button>
+            )}
           </div>
         )}
       </div>

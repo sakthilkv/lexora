@@ -8,6 +8,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Check, Copy } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { URL } from "@/lib/utils"
+import { generateUUID } from "../utils"
 
 const timers = [
   { label: "1 min", value: "60" },
@@ -16,14 +17,12 @@ const timers = [
   { label: "10 min", value: "600" },
 ]
 
-function generateCode() {
-  return Math.random().toString(36).substring(2, 8).toUpperCase()
-}
 
 function CreateGame() {
   const [name, setName] = useState("")
   const [settings, setSettings] = useState({})
   const [timer, setTimer] = useState("120")
+  const [player, setPlayer] = useState({})
 
   const router = useRouter()
 
@@ -33,11 +32,18 @@ function CreateGame() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         hostName: name,
-        gameSettings: settings,
+        gameSettings: {
+          timer: Number(timer),
+        },
       }),
     })
 
     const data = await res.json()
+
+    const playerData = {
+      name,
+      uid: generateUUID(),
+    }
 
     localStorage.setItem(
       "game_host",
@@ -48,9 +54,12 @@ function CreateGame() {
       })
     )
 
+    localStorage.setItem("PlayerData", JSON.stringify(playerData))
+
+    setPlayer(playerData)
+
     router.push(`/wordle/${data.roomCode}`)
   }
-
   return (
     <main className="flex h-full w-full items-center justify-center">
       <div className="w-full max-w-md border bg-card p-6 shadow-sm">

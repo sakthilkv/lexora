@@ -6,14 +6,17 @@ import { Check, Copy } from "lucide-react"
 
 type LobbyProps = {
   roomCode: string
+  opponentStatus: boolean
   countdown: number | null
 }
 
-function Lobby({ roomCode, countdown }: LobbyProps) {
+function Lobby({ roomCode, opponentStatus, countdown }: LobbyProps) {
   const [copied, setCopied] = useState(false)
 
   async function copyCode() {
-    await navigator.clipboard.writeText(roomCode)
+    await navigator.clipboard.writeText(
+      `http://localhost:3000/wordle/${roomCode}`
+    )
     setCopied(true)
 
     setTimeout(() => {
@@ -67,14 +70,23 @@ function Lobby({ roomCode, countdown }: LobbyProps) {
               ) : (
                 <>
                   <Copy />
-                  Copy Code
+                  Copy URL
                 </>
               )}
             </Button>
 
             <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
-              <span className="size-2 animate-pulse bg-primary" />
-              Waiting for an opponent to join...
+              {opponentStatus ? (
+                <>
+                  <span className="size-2 shrink-0 animate-bounce bg-green-400" />
+                  Opponent is ready to fight.
+                </>
+              ) : (
+                <>
+                  <span className="size-2 shrink-0 animate-pulse bg-primary" />
+                  Waiting for an opponent to join...
+                </>
+              )}
             </div>
           </>
         )}

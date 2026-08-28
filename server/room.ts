@@ -6,6 +6,7 @@ import crypto from "crypto"
 
 enum STATUS {
   WAITING,
+  READY,
   COUNTDOWN,
   GAME,
   GAMEOVER,
@@ -49,12 +50,6 @@ app.post("/create-room", (req: any, res: any) => {
       isActive: false,
       currentTime: 0,
     },
-    p1: {
-      score: 0,
-    },
-    p2: {
-      score: 0,
-    },
     players: {},
   }
 
@@ -80,13 +75,18 @@ io.on("connection", (socket) => {
       if (!room.players[playerData.uid]) {
         room.players[playerData.uid] = {
           ...playerData,
-          currentBoard: [],
+          board: {
+            guesses: ["CRANE", "SLATE", "POINT"],
+            eval: ["GNNYG", "NYNNN", "GNNNN"],
+          },
           isHost: false,
           status: "joined",
         }
       }
-      console.log(room)
 
+      if (Object.keys(room.players).length === 2) {
+        room.status = STATUS.READY
+      }
       socket.emit("STATE", room)
       socket.to(roomCode).emit("STATE", room)
     }
@@ -103,10 +103,15 @@ io.on("connection", (socket) => {
       if (!player) return
 
       room.adminPlayerId = playerId
-      room.status = "admin_claimed"
       player.isHost = true
       console.log(room)
       io.to(roomCode).emit("STATE", room)
+    }
+
+    if (type === "START_GAME") {
+      const { roomCode, hostKey } = payload
+
+      if (roomLock.get(roomCode) !== hostKey) return
     }
   })
 })

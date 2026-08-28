@@ -10,6 +10,14 @@ export function formatTime(time: any) {
   return time
 }
 
+export enum STATUS {
+  WAITING,
+  READY,
+  COUNTDOWN,
+  GAME,
+  GAMEOVER,
+}
+
 // Source - https://stackoverflow.com/a
 // Posted by broofa, modified by community. See post 'Timeline' for change history
 // Retrieved 2026-01-09, License - CC BY-SA 4.0
