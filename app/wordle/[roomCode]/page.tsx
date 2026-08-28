@@ -13,7 +13,6 @@ import { Button } from "@/components/ui/button"
 import AutoBoard from "@/components/wordle/AutoBoard"
 
 function page() {
-  const [status, setStatus] = useState(true)
   const [roomCode, setRoomCode] = useState("")
   const [roomState, setRoomState] = useState<RoomStateProps>()
 
@@ -42,6 +41,10 @@ function page() {
     socket.on("STATE", (state) => {
       setRoomState(state)
       console.log(state)
+    })
+
+    socket.on("COUNTDOWN", (value: number) => {
+      setCountDown(value)
     })
 
     return () => {
@@ -115,7 +118,7 @@ function page() {
   return (
     <main className="flex h-full w-full items-start justify-center gap-16 px-8 pt-8">
       <div className="flex h-full w-full items-center justify-center">
-        {status ? (
+        {roomState?.status === STATUS.GAME ? (
           <>
             <Board />
 
@@ -144,7 +147,24 @@ function page() {
               />
             </div>
             {isAdmin && roomState?.status === STATUS.READY && (
-              <Button className="mt-6 w-full" size="lg">
+              <Button
+                className="mt-6 w-full"
+                size="lg"
+                onClick={() => {
+                  const raw = localStorage.getItem("game_host")
+                  if (!raw) return
+
+                  const hostData = JSON.parse(raw)
+
+                  socketRef.current?.emit("ACTION", {
+                    type: "START_GAME",
+                    payload: {
+                      roomCode,
+                      hostKey: hostData.hostKey,
+                    },
+                  })
+                }}
+              >
                 Start Game
               </Button>
             )}

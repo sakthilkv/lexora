@@ -30,6 +30,7 @@ function genID() {
 
 const rooms = new Map()
 const roomLock = new Map()
+const countdowns = new Map<string, NodeJS.Timeout>()
 
 app.post("/create-room", (req: any, res: any) => {
   const { hostName, gameSettings } = req.body
@@ -84,9 +85,13 @@ io.on("connection", (socket) => {
         }
       }
 
-      if (Object.keys(room.players).length === 2) {
+      if (
+        Object.keys(room.players).length === 2 &&
+        room.status === STATUS.WAITING
+      ) {
         room.status = STATUS.READY
       }
+      
       socket.emit("STATE", room)
       socket.to(roomCode).emit("STATE", room)
     }
@@ -112,6 +117,39 @@ io.on("connection", (socket) => {
       const { roomCode, hostKey } = payload
 
       if (roomLock.get(roomCode) !== hostKey) return
+
+      const room = rooms.get(roomCode)
+      if (!room) return
+
+      if (countdowns.has(roomCode)) return
+
+      room.status = STATUS.COUNTDOWN
+
+      io.to(roomCode).emit("STATE", room)
+
+      let countdown = 3
+
+      io.to(roomCode).emit("COUNTDOWN", countdown)
+
+      const interval = setInterval(() => {
+        countdown--
+
+        if (countdown <= 0) {
+          clearInterval(interval)
+          countdowns.delete(roomCode)
+
+          room.status = STATUS.GAME
+
+          io.to(roomCode).emit("COUNTDOWN", 0)
+          io.to(roomCode).emit("STATE", room)
+
+          return
+        }
+
+        io.to(roomCode).emit("COUNTDOWN", countdown)
+      }, 1000)
+
+      countdowns.set(roomCode, interval)
     }
   })
 })
