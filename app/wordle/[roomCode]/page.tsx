@@ -120,7 +120,20 @@ function page() {
       <div className="flex h-full w-full items-center justify-center">
         {roomState?.status === STATUS.GAME ? (
           <>
-            <Board />
+            <Board
+              guesses={roomState?.players[player.uid]?.board.guesses ?? []}
+              evaluations={roomState?.players[player.uid]?.board.eval ?? []}
+              onGuess={(guess: string) => {
+                socketRef.current?.emit("ACTION", {
+                  type: "GUESS",
+                  payload: {
+                    roomCode,
+                    uid: player.uid,
+                    guess,
+                  },
+                })
+              }}
+            />
 
             <div className="flex h-full min-w-40 flex-col items-center gap-4">
               <ScoreCard

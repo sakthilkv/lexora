@@ -28,9 +28,53 @@ function genID() {
   return Math.random().toString(36).slice(2, 8)
 }
 
+import fs from "fs"
+import path from "path"
+
+const words = fs
+  .readFileSync(path.join(process.cwd(), "data/valid-words.txt"), "utf-8")
+  .split(/\r?\n/)
+  .map((word) => word.trim())
+  .filter((word) => word.length === 5)
+
+function getRandomAnswer(): string {
+  if (words.length === 0) {
+    throw new Error("No valid words found")
+  }
+
+  const word = words[Math.floor(Math.random() * words.length)] || "CRANE"
+  console.log(word)
+  return word.toUpperCase()
+}
+
+function evaluateGuess(word: string, answer: string): string {
+  const result = Array(5).fill("N")
+  const remaining = answer.split("")
+
+  for (let i = 0; i < 5; i++) {
+    if (word[i] === answer[i]) {
+      result[i] = "G"
+      remaining[i] = ""
+    }
+  }
+
+  for (let i = 0; i < 5; i++) {
+    if (result[i] === "G") continue
+
+    const index = remaining.indexOf(word.charAt(i))
+
+    if (index !== -1) {
+      result[i] = "Y"
+      remaining[index] = ""
+    }
+  }
+
+  return result.join("")
+}
 const rooms = new Map()
 const roomLock = new Map()
 const countdowns = new Map<string, NodeJS.Timeout>()
+const answers = new Map<string, Map<string, string>>()
 
 app.post("/create-room", (req: any, res: any) => {
   const { hostName, gameSettings } = req.body
@@ -77,9 +121,10 @@ io.on("connection", (socket) => {
         room.players[playerData.uid] = {
           ...playerData,
           board: {
-            guesses: ["CRANE", "SLATE", "POINT"],
-            eval: ["GNNYG", "NYNNN", "GNNNN"],
+            guesses: [],
+            eval: [],
           },
+          score: 0,
           isHost: false,
           status: "joined",
         }
@@ -91,7 +136,7 @@ io.on("connection", (socket) => {
       ) {
         room.status = STATUS.READY
       }
-      
+
       socket.emit("STATE", room)
       socket.to(roomCode).emit("STATE", room)
     }
@@ -125,10 +170,17 @@ io.on("connection", (socket) => {
 
       room.status = STATUS.COUNTDOWN
 
+      const playerAnswers = new Map<string, string>()
+
+      for (const uid of Object.keys(room.players)) {
+        playerAnswers.set(uid, getRandomAnswer())
+      }
+
+      answers.set(roomCode, playerAnswers)
+
       io.to(roomCode).emit("STATE", room)
 
       let countdown = 3
-
       io.to(roomCode).emit("COUNTDOWN", countdown)
 
       const interval = setInterval(() => {
@@ -150,6 +202,43 @@ io.on("connection", (socket) => {
       }, 1000)
 
       countdowns.set(roomCode, interval)
+    }
+    if (type === "GUESS") {
+      const { roomCode, uid, guess } = payload
+
+      const room = rooms.get(roomCode)
+      if (!room || room.status !== STATUS.GAME) return
+
+      const player = room.players[uid]
+      if (!player) return
+
+      const playerAnswers = answers.get(roomCode)
+      if (!playerAnswers) return
+
+      const answer = playerAnswers.get(uid)
+      if (!answer) return
+
+      const normalizedGuess = guess.toUpperCase()
+
+      if (normalizedGuess.length !== answer.length) return
+
+      const evaluation = evaluateGuess(normalizedGuess, answer)
+
+      player.board.guesses.push(normalizedGuess)
+      player.board.eval.push(evaluation)
+
+      io.to(roomCode).emit("STATE", room)
+
+      if (normalizedGuess === answer) {
+        player.score++
+
+        playerAnswers.set(uid, getRandomAnswer())
+
+        player.board.guesses = []
+        player.board.eval = []
+
+        io.to(roomCode).emit("STATE", room)
+      }
     }
   })
 })
