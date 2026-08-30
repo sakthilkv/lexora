@@ -75,6 +75,7 @@ const rooms = new Map()
 const roomLock = new Map()
 const countdowns = new Map<string, NodeJS.Timeout>()
 const answers = new Map<string, Map<string, string>>()
+const gameTimers = new Map<string, NodeJS.Timeout>()
 
 app.post("/create-room", (req: any, res: any) => {
   const { hostName, gameSettings } = req.body
@@ -191,9 +192,36 @@ io.on("connection", (socket) => {
           countdowns.delete(roomCode)
 
           room.status = STATUS.GAME
+          room.timer.isActive = true
+          room.timer.currentTime = room.settings.timer
 
           io.to(roomCode).emit("COUNTDOWN", 0)
           io.to(roomCode).emit("STATE", room)
+
+          let remainingTime = room.settings.timer
+
+          const timer = setInterval(() => {
+            remainingTime--
+
+            room.timer.currentTime = remainingTime
+
+            if (remainingTime <= 0) {
+              clearInterval(timer)
+              gameTimers.delete(roomCode)
+
+              room.timer.currentTime = 0
+              room.timer.isActive = false
+              room.status = STATUS.GAMEOVER
+
+              io.to(roomCode).emit("STATE", room)
+
+              return
+            }
+
+            io.to(roomCode).emit("STATE", room)
+          }, 1000)
+
+          gameTimers.set(roomCode, timer)
 
           return
         }

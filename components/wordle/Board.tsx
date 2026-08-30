@@ -1,7 +1,6 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Button } from "@/components/ui/button"
 import Keyboard from "./Keyboard"
 
 type CellState = "empty" | "yes" | "maybe" | "no"
@@ -35,15 +34,6 @@ function Cell({ state, letter }: CellProps) {
   )
 }
 
-function createEmptyBoard(): CellProps[][] {
-  return Array.from({ length: 6 }, () =>
-    Array.from({ length: 5 }, () => ({
-      letter: "",
-      state: "empty" as const,
-    }))
-  )
-}
-
 export default function Board({
   disabled = false,
   guesses = [],
@@ -51,10 +41,7 @@ export default function Board({
   onGuess,
 }: BoardProps) {
   const [words, setWords] = useState<string[]>([])
-  const [board, setBoard] = useState<CellProps[][]>(createEmptyBoard)
-
-  const [row, setRow] = useState(0)
-  const [column, setColumn] = useState(0)
+  const [currentGuess, setCurrentGuess] = useState("")
 
   useEffect(() => {
     async function loadWords() {
@@ -72,74 +59,27 @@ export default function Board({
     loadWords()
   }, [])
 
-  useEffect(() => {
-    const next = createEmptyBoard()
-
-    guesses.slice(0, 6).forEach((guess, rowIndex) => {
-      const evaluation = evaluations[rowIndex] ?? ""
-
-      for (let columnIndex = 0; columnIndex < 5; columnIndex++) {
-        next[rowIndex][columnIndex].letter = guess.charAt(columnIndex)
-
-        const state = evaluation.charAt(columnIndex)
-
-        if (state === "G") {
-          next[rowIndex][columnIndex].state = "yes"
-        } else if (state === "Y") {
-          next[rowIndex][columnIndex].state = "maybe"
-        } else if (state === "N") {
-          next[rowIndex][columnIndex].state = "no"
-        }
-      }
-    })
-
-    setBoard(next)
-    setRow(Math.min(guesses.length, 5))
-    setColumn(0)
-  }, [guesses, evaluations])
-
   function handleKey(key: string) {
     if (disabled) return
 
     if (/^[A-Z]$/.test(key)) {
-      if (column >= 5) return
+      if (currentGuess.length >= 5) return
 
-      setBoard((prev) => {
-        const next = prev.map((row) => row.map((cell) => ({ ...cell })))
-
-        next[row][column].letter = key
-
-        return next
-      })
-
-      setColumn((prev) => prev + 1)
+      setCurrentGuess((prev) => prev + key)
       return
     }
 
     if (key === "BACKSPACE") {
-      if (column <= 0) return
-
-      setBoard((prev) => {
-        const next = prev.map((row) => row.map((cell) => ({ ...cell })))
-
-        next[row][column - 1].letter = ""
-
-        return next
-      })
-
-      setColumn((prev) => prev - 1)
+      setCurrentGuess((prev) => prev.slice(0, -1))
       return
     }
 
     if (key === "ENTER") {
-      if (column !== 5) return
-      if (row >= 6) return
+      if (currentGuess.length !== 5) return
+      if (!words.includes(currentGuess)) return
 
-      const guess = board[row].map((cell) => cell.letter).join("")
-
-      if (!words.includes(guess)) return
-
-      onGuess(guess)
+      onGuess(currentGuess)
+      setCurrentGuess("")
     }
   }
 
@@ -167,18 +107,40 @@ export default function Board({
     return () => {
       window.removeEventListener("keydown", handleKeyDown)
     }
-  }, [row, column, board, disabled, words])
+  }, [disabled, currentGuess, words])
 
   return (
     <div className="flex w-full flex-col items-center justify-center gap-6">
       <div className="flex flex-col gap-2">
-        {board.map((boardRow, rowIndex) => (
-          <div key={rowIndex} className="flex gap-2">
-            {boardRow.map((cell, cellIndex) => (
-              <Cell key={cellIndex} letter={cell.letter} state={cell.state} />
-            ))}
-          </div>
-        ))}
+        {Array.from({ length: 6 }).map((_, rowIndex) => {
+          const guess = guesses[rowIndex] ?? ""
+          const evaluation = evaluations[rowIndex] ?? ""
+
+          const isCurrentRow = rowIndex === guesses.length
+
+          return (
+            <div key={rowIndex} className="flex gap-2">
+              {Array.from({ length: 5 }).map((_, columnIndex) => {
+                let letter = guess.charAt(columnIndex)
+                let state: CellState = "empty"
+
+                if (evaluation.charAt(columnIndex) === "G") {
+                  state = "yes"
+                } else if (evaluation.charAt(columnIndex) === "Y") {
+                  state = "maybe"
+                } else if (evaluation.charAt(columnIndex) === "N") {
+                  state = "no"
+                }
+
+                if (isCurrentRow) {
+                  letter = currentGuess.charAt(columnIndex)
+                }
+
+                return <Cell key={columnIndex} letter={letter} state={state} />
+              })}
+            </div>
+          )
+        })}
       </div>
 
       {!disabled && <Keyboard handleKey={handleKey} />}

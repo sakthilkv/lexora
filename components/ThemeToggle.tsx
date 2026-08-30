@@ -6,7 +6,7 @@ import { Moon, Sun } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 export default function ThemeToggle() {
-  const [dark, setDark] = useState(false)
+  const [dark, setDark] = useState<boolean | null>(null)
 
   useEffect(() => {
     const savedTheme = localStorage.getItem("theme")
@@ -16,19 +16,20 @@ export default function ThemeToggle() {
       (!savedTheme && window.matchMedia("(prefers-color-scheme: dark)").matches)
 
     setDark(isDark)
-
     document.documentElement.classList.toggle("dark", isDark)
   }, [])
 
   function toggleTheme() {
+    if (dark === null) return
+
     const nextDark = !dark
 
     setDark(nextDark)
-
     document.documentElement.classList.toggle("dark", nextDark)
-
     localStorage.setItem("theme", nextDark ? "dark" : "light")
   }
+
+  if (dark === null) return null
 
   return (
     <Button

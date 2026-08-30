@@ -137,11 +137,11 @@ function page() {
 
             <div className="flex h-full min-w-40 flex-col items-center gap-4">
               <ScoreCard
-                p1="Sakthi"
-                p2="Pravin"
-                time={56}
-                p1Score={99}
-                p2Score={67}
+                p1={player.name}
+                p2={opponent?.name ?? "Waiting"}
+                time={roomState.timer.currentTime}
+                p1Score={roomState.players[player.uid]?.score ?? 0}
+                p2Score={opponent?.score ?? 0}
               />
             </div>
 
